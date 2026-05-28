@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🔨 圖發七想圖像口訣圖卡遊戲</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght=700&family=Noto+Sans+TC:wght=500;700&display=swap">
+    <!-- 引入全螢幕彩色紙屑特效 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        /* 全局防呆防滾動、防文字誤選（專為平板與手機操作體驗優化） */
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background-color: #fffef5; font-family: 'Noto Sans TC', sans-serif; user-select: none; -webkit-user-select: none; }
+        body { display: flex; align-items: center; justify-content: center; }
+        
+        /* 💡 修正點 1：將 padding 收緊，確保整體內容往內聚攏，不被手機底端工具列吃掉 */
+        .container { width: 100%; max-width: 430px; height: 100vh; padding: 8px 12px; box-sizing: border-box; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+        .mute-btn { position: absolute; top: 12px; right: 12px; background: linear-gradient(135deg, #ffffff 0%, #f3f4f6 100%); border: 2px solid #fbbf24; border-radius: 10px; padding: 2px 8px; font-size: 1rem; cursor: pointer; z-index: 30; }
+        
+        .main-title { font-size: clamp(1.0rem, 4.5vw, 1.3rem); color: #be185d; font-weight: 700; background: #fff0f3; border: 3px solid #fbcfe8; border-radius: 20px; padding: 6px 12px; text-align: center; width: 95%; box-sizing: border-box; margin-top: 5px; margin-bottom: 5px; box-shadow: 0 4px 0 #fbcfe8; flex-shrink: 0; }
+
+        /* ================= 第一頁：封面畫面 ================= */
+        #start-screen { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex-grow: 1; width: 100%; min-height: 0; }
+        .cover-box { position: relative; width: 100%; max-width: 340px; flex-grow: 1; min-height: 0; margin: 8px 0; border-radius: 24px; overflow: hidden; border: 6px solid #ffffff; background-color: #ffffff; box-shadow: 0 8px 24px rgba(120, 53, 15, 0.08); display: flex; align-items: center; justify-content: center; }
+        .cover-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .start-game-btn { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); border: none; border-radius: 18px; font-size: clamp(1.1rem, 5vw, 1.3rem); font-weight: bold; color: white; padding: 10px 45px; box-shadow: 0 5px 0 #d97706; margin-bottom: 15px; cursor: pointer; flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+        .start-game-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d97706; }
+
+        /* ================= 第二頁：階段一：認口訣圖卡舞台 ================= */
+        #game-stage-part1 { display: none; width: 100%; flex-direction: column; align-items: center; flex-grow: 1; justify-content: flex-start; min-height: 0; }
+        .audio-cue-box { background: #f0fdf4; border: 3px solid #bbf7d0; border-radius: 16px; width: 100%; padding: 8px; box-sizing: border-box; text-align: center; margin-bottom: 10px; flex-shrink: 0; }
+        .cue-text { font-size: clamp(1.0rem, 4.5vw, 1.3rem); color: #166534; font-weight: bold; margin-bottom: 6px; }
+        .replay-audio-btn { background: #22c55e; color: white; border: none; border-radius: 10px; padding: 4px 14px; font-size: 0.9rem; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #15803d; }
+        .replay-audio-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #15803d; }
+        
+        /* 💡 修正點 2：將四宮格舞台的 max-width 微調至 320px，騰出垂直空間給底部按鈕 */
+        .whack-stage { position: relative; background: #f0fdfa; border: 3px solid #ccfbf1; border-radius: 24px; width: 100%; max-width: 320px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 12px; padding: 12px; box-sizing: border-box; box-shadow: inset 0 4px 10px rgba(0,0,0,0.02); margin-bottom: 10px; flex-shrink: 0; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><text y='35' font-size='38'>🔨</text></svg>") 10 10, pointer; }
+        
+        .mole-card { 
+            position: relative; width: 100%; height: 100%; border-radius: 20px; background: white; border: 4px solid #fde68a; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 6px 12px rgba(120, 53, 15, 0.05); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.25), opacity 0.3s ease; -webkit-tap-highlight-color: transparent; 
+        }
+        .mole-card img { width: 85%; height: 65%; object-fit: contain; border-radius: 12px; }
+        .mole-card.shake { animation: shakeAnim 0.4s ease; border-color: #cbd5e1; }
+        .mole-card.is-option-hidden { transform: scale(0); opacity: 0; pointer-events: none; }
+        
+        .success-zoom-card {
+            position: absolute; top: 8%; left: 8%; width: 84%; height: 84%; border-radius: 24px; background: white; border: 5px solid #fbbf24; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 12px 36px rgba(217, 119, 6, 0.3); z-index: 25; opacity: 0; transform: scale(0); transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.3), opacity 0.3s ease; pointer-events: none;
+        }
+        .success-zoom-card img { width: 85%; height: 65%; object-fit: contain; border-radius: 12px; }
+        .success-zoom-card.active { opacity: 1; transform: scale(1); } 
+
+        /* 💡 修正點 3：縮減答對面板的間距，確保在極端窄小的手機螢幕上也能完美露出 */
+        .part1-win-panel { display: none; width: 100%; text-align: center; margin-top: 2px; flex-shrink: 0; }
+
+        /* ================= 第三頁：階段二：找不同舞台（智慧型自適應排版） ================= */
+        #game-stage-part2 { display: none; width: 100%; flex-direction: column; align-items: center; flex-grow: 1; min-height: 0; }
+        
+        .spot-diff-container { display: flex; flex-direction: row; width: 100%; gap: 8px; margin: auto 0; justify-content: center; position: relative; }
+        .diff-box { position: relative; width: 48%; aspect-ratio: 3 / 4; background: white; border: 4px solid #ffffff; border-radius: 16px; box-shadow: 0 6px 16px rgba(0,0,0,0.06); overflow: hidden; }
+        .diff-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        
+        .click-mask { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: transparent; z-index: 15; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .marker { position: absolute; width: 16%; aspect-ratio: 1 / 1; border: 4px solid #ef4444; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8); transform: translate(-50%, -50%) scale(0); opacity: 0; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.5), opacity 0.3s; pointer-events: none; z-index: 12; }
+        .marker.active { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+
+        /* 當手機直立時，智慧變形為上下排列，並將大小微調至安全範圍（寬78%），絕對不擠爆底部 */
+        @media (orientation: portrait) and (max-width: 480px) {
+            .spot-diff-container { flex-direction: column; gap: 8px; align-items: center; }
+            .diff-box { width: 78%; aspect-ratio: 4 / 3; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+            .marker { width: 14%; }
+        }
+
+        .win-box { display: none; background: #fffbeb; border: 4px solid #fde68a; border-radius: 20px; padding: 10px; text-align: center; box-shadow: 0 8px 20px rgba(217, 119, 6, 0.15); width: 100%; box-sizing: border-box; margin-top: 5px; flex-shrink: 0; }
+        
+        @keyframes shakeAnim { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 頂部靜音切換 -->
+        <button class="mute-btn" id="mute-toggle-btn" onclick="toggleMute()">🔊</button>
+        <div class="main-title" id="game-title">✨ 圖發七想圖像口訣圖卡遊戲 ✨</div>
+
+        <!-- 【第一頁：封面畫面】 -->
+        <div id="start-screen">
+            <div class="cover-box"><img src="pic00.png" alt="遊戲封面"></div>
+            <button class="start-game-btn" onclick="startGame()">進入遊戲 GO! 🔨</button>
+        </div>
+
+        <!-- 【第二頁：階段一：認口訣圖卡舞台】 -->
+        <div id="game-stage-part1">
+            <div class="audio-cue-box">
+                <div class="cue-text" id="cue-text-display">👂 請聽口訣找圖卡</div>
+                <button class="replay-audio-btn" onclick="playCueAudio()">🔊 再聽一次口訣</button>
+            </div>
+            
+            <div class="whack-stage" id="main-whack-grid">
+                <div class="mole-card" id="card-0" onclick="hitMole(0)"></div>
+                <div class="mole-card" id="card-1" onclick="hitMole(1)"></div>
+                <div class="mole-card" id="card-2" onclick="hitMole(2)"></div>
+                <div class="mole-card" id="card-3" onclick="hitMole(3)"></div>
+
+                <!-- 正確圖卡大特寫框 -->
+                <div class="success-zoom-card" id="zoom-card-layer">
+                    <img src="pic_01.png" alt="正確口訣圖卡">
+                    <span style="font-size:1.6rem; font-weight:bold; color:#78350f; margin-top:6px;">ㄅ</span>
+                </div>
+            </div>
+
+            <!-- 第一階段專用的原地稱讚面板 -->
+            <div class="part1-win-panel" id="part1-success-box">
+                <div style="font-size: 1.2rem; color: #d97706; font-weight: bold; margin-bottom: 6px;">⭐⭐⭐ 恭喜答對了！你真棒！</div>
+                <button class="start-game-btn" style="margin-bottom: 0; padding: 10px 35px;" onclick="enterSpotDiffStage()">挑戰找不同遊戲 ➔</button>
+            </div>
+        </div>
+
+        <!-- 【第三頁：階段二：左右找不同舞台】 -->
+        <div id="game-stage-part2">
+            <div class="spot-diff-container">
+                <div class="diff-box">
+                    <img id="diff-left-img" src="pic_01.png" alt="原圖">
+                </div>
+                <div class="diff-box" id="right-diff-box">
+                    <img id="diff-right-img" src="pic_01-1.png" alt="找不同圖">
+                    
+                    <div class="click-mask" onclick="event.stopPropagation(); handleMaskClick(event);"></div>
+                    
+                    <!-- 紅色圈圈 -->
+                    <div class="marker" id="marker-0"></div>
+                    <div class="marker" id="marker-1"></div>
+                    <div class="marker" id="marker-2"></div>
+                </div>
+            </div>
+
+            <!-- 🏆 找不同大通關面板 -->
+            <div class="win-box" id="win-panel">
+                <h3 id="win-title-text" style="color:#b45309; margin: 0 0 4px 0; font-size: 1.2rem;">🎉 恭喜答對了！</h3>
+                <div style="font-size: 1.2rem; color: #fbbf24; margin-bottom: 6px;">⭐⭐⭐⭐⭐⭐ 得到滿滿的星星！</div>
+                <div id="next-btn-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const gameData = {
+            currentLevel: 1, maxLevel: 1, 
+            levels: {
+                1: {
+                    cueText: "「爸爸比賽拔蘿蔔」", cueAudioFile: "L1_01_cue", correctSymbol: "ㄅ", correctImg: "pic_01.png", successAudioFile: "L1_01_ans",   
+                    diffImg: "pic_01-1.png", diffStartAudio: "L1_01_find", diffWinAudio: "L1_01_findans",   
+                    diffAnswers: [
+                        { left: "40.1%", top: "22.2%", found: false },
+                        { left: "25.7%", top: "44.2%", found: false },
+                        { left: "80.7%", top: "53.4%", found: false }
+                    ]
+                }
+            }
+        };
+
+        const moleLayout = [
+            { isCorrect: true, symbol: "ㄅ", img: "pic_01.png" },
+            { isCorrect: false, symbol: "ㄆ", img: "pic_02.png" },
+            { isCorrect: false, symbol: "ㄇ", img: "pic_03.png" },
+            { isCorrect: false, symbol: "ㄈ", img: "pic_04.png" }
+        ];
+
+        let isMuted = false, currentAudio = null, soundWrong = null, lockStage = false; 
+        let bgm = new Audio('bgm2.mp3'); bgm.loop = true; bgm.volume = 0.2; 
+
+        function toggleMute() {
+            isMuted = !isMuted; document.getElementById('mute-toggle-btn').innerText = isMuted ? "🔇" : "🔊";
+            if (isMuted) { bgm.pause(); stopAndResetAudio(); } else { bgm.play().catch(e => {}); }
+        }
+
+        function stopAndResetAudio() {
+            if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; currentAudio = null; }
+            if (soundWrong) { soundWrong.pause(); soundWrong.currentTime = 0; }
+        }
+
+        function playAudioSafely(src) {
+            stopAndResetAudio(); if (isMuted) return;
+            currentAudio = new Audio(src + '.mp3'); currentAudio.play().catch(e => {});
+        }
+        
+        function playCueAudio() { playAudioSafely(gameData.levels[gameData.currentLevel].cueAudioFile); }
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-stage-part2').style.display = 'none';
+            document.getElementById('game-stage-part1').style.display = 'flex';
+            document.getElementById('part1-success-box').style.display = 'none'; 
+            document.getElementById('zoom-card-layer').classList.remove('active'); 
+            document.getElementById('game-title').innerText = "🔨 聽口訣找圖卡！ 🔨";
+            if (!isMuted) { bgm.play().catch(e => {}); }
+            loadLevel(1);
+        }
+
+        function loadLevel(lvlNum) {
+            lockStage = false; document.getElementById('win-panel').style.display = 'none'; document.getElementById('part1-success-box').style.display = 'none'; document.getElementById('zoom-card-layer').classList.remove('active'); 
+            const level = gameData.levels[lvlNum];
+            document.getElementById('cue-text-display').innerText = `👂 請聽口訣：${level.cueText}`;
+            setTimeout(() => { playCueAudio(); }, 300);
+
+            moleLayout.sort(() => Math.random() - 0.5);
+            for (let i = 0; i < 4; i++) {
+                const card = document.getElementById(`card-${i}`); card.className = "mole-card";
+                card.innerHTML = `<img src="${moleLayout[i].img}" alt="圖卡"><span style="font-size:1.5rem; font-weight:bold; color:#78350f; margin-top:5px;">${moleLayout[i].symbol}</span>`;
+            }
+        }
+
+        function hitMole(index) {
+            if (lockStage) return;
+            const card = document.getElementById(`card-${index}`); const target = moleLayout[index];
+            if (target.isCorrect) {
+                lockStage = true; confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+                playAudioSafely(gameData.levels[gameData.currentLevel].successAudioFile);
+                for (let i = 0; i < 4; i++) { document.getElementById(`card-${i}`).classList.add('is-option-hidden'); }
+                document.getElementById('zoom-card-layer').classList.add('active');
+                document.getElementById('cue-text-display').innerText = `🎉 恭喜答對了！你太棒了！👍`;
+                document.getElementById('part1-success-box').style.display = 'block';
+            } else {
+                if (card.classList.contains('shake')) return; card.classList.add('shake');
+                if (!isMuted) { stopAndResetAudio(); soundWrong = new Audio('qa_wrong.mp3'); soundWrong.play().catch(e => {}); }
+                setTimeout(() => { card.classList.remove('shake'); }, 400);
+            }
+        }
+
+        function enterSpotDiffStage() {
+            stopAndResetAudio(); document.getElementById('game-stage-part1').style.display = 'none'; document.getElementById('game-stage-part2').style.display = 'flex';
+            
+            if (window.innerHeight > window.innerWidth && window.innerWidth <= 480) {
+                document.getElementById('game-title').innerText = "✨ 請找出三個不同的地方唷!!（請點擊下面的圖片） ✨";
+            } else {
+                document.getElementById('game-title').innerText = "✨ 請找出三個不同的地方唷!!（請點擊右邊的圖片） ✨";
+            }
+            
+            const level = gameData.levels[gameData.currentLevel];
+            document.getElementById('diff-left-img').src = level.correctImg;
+            document.getElementById('diff-right-img').src = level.diffImg;
+            setTimeout(() => { playAudioSafely(level.diffStartAudio); }, 300);
+            
+            level.diffAnswers.forEach((ans, idx) => {
+                ans.found = false; const marker = document.getElementById(`marker-${idx}`);
+                marker.className = "marker"; marker.style.left = ans.left; marker.style.top = ans.top;
+            });
+            lockStage = false;
+        }
+
+        function handleMaskClick(event) {
+            if (lockStage) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            const clickX = event.clientX - rect.left; const clickY = event.clientY - rect.top;
+            const pctX = ((clickX / rect.width) * 100).toFixed(1); const pctY = ((clickY / rect.height) * 100).toFixed(1);
+            const level = gameData.levels[gameData.currentLevel]; let hitAnything = false;
+
+            level.diffAnswers.forEach((ans, idx) => {
+                if (ans.found) return; 
+                const targetX = parseFloat(ans.left); const targetY = parseFloat(ans.top);
+                const distance = Math.sqrt(Math.pow(pctX - targetX, 2) + Math.pow(pctY - targetY, 2));
+                if (distance < 10) { 
+                    hitAnything = true; ans.found = true;
+                    document.getElementById(`marker-${idx}`).classList.add('active');
+                    confetti({ particleCount: 30, spread: 40, colors: ['#ff0000', '#ffeb3b'] });
+                }
+            });
+
+            if (hitAnything) {
+                const allDone = level.diffAnswers.every(ans => ans.found);
+                if (allDone) {
+                    lockStage = true; confetti({ particleCount: 150, spread: 90, origin: { y: 0.5 } });
+                    playAudioSafely(level.diffWinAudio);
+                    setTimeout(() => {
+                        const btnContainer = document.getElementById('next-btn-container');
+                        document.getElementById('win-title-text').innerText = "🏆 恭喜答對了！完成終極考驗！";
+                        btnContainer.innerHTML = `<button class="start-game-btn" style="margin-bottom:0; padding:10px 30px; background:linear-gradient(135deg, #ec4899 0%, #db2777 100%); box-shadow:0 5px 0 #be185d;" onclick="startGame()">再玩一次 🔄</button>`;
+                        document.getElementById('win-panel').style.display = 'block'; 
+                    }, 800);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
